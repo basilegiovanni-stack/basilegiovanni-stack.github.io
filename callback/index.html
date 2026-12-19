@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Autorizzazione Tesla</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      max-width: 560px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+      line-height: 1.5;
+    }
+    .card {
+      border: 1px solid rgba(128,128,128,0.3);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+    h1 { font-size: 1.35rem; margin-top: 0; }
+    .box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.9rem;
+      word-break: break-all;
+      background: rgba(128,128,128,0.12);
+      padding: 0.75rem;
+      border-radius: 8px;
+      margin: 0.75rem 0;
+    }
+    .actions { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-top: 1rem; }
+    button {
+      font-size: 0.95rem;
+      padding: 0.6rem 1rem;
+      border-radius: 8px;
+      border: 1px solid rgba(128,128,128,0.4);
+      background: #1a73e8;
+      color: #fff;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: transparent;
+      color: inherit;
+    }
+    .status { font-size: 0.9rem; margin-top: 0.75rem; min-height: 1.4em; }
+    .err { color: #d93025; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Autorizzazione Tesla</h1>
+    <div id="content">Lettura parametri in corso...</div>
+    <div class="status" id="status"></div>
+  </div>
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var code = params.get("code");
+      var error = params.get("error");
+      var errorDesc = params.get("error_description");
+      var content = document.getElementById("content");
+      var status = document.getElementById("status");
+
+      function copyText(text, label) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () {
+            status.textContent = label + " copiato negli appunti.";
+          }, function () {
+            fallbackCopy(text, label);
+          });
+        } else {
+          fallbackCopy(text, label);
+        }
+      }
+
+      function fallbackCopy(text, label) {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+          status.textContent = label + " copiato negli appunti.";
+        } catch (e) {
+          status.textContent = "Seleziona e copia manualmente il testo sopra.";
+        }
+        document.body.removeChild(ta);
+      }
+
+      content.textContent = "";
+      if (error) {
+        var p = document.createElement("p");
+        p.className = "err";
+        p.textContent = "Errore di autorizzazione: " + error + (errorDesc ? " — " + errorDesc : "");
+        content.appendChild(p);
+        return;
+      }
+
+      if (!code) {
+        var empty = document.createElement("p");
+        empty.textContent = "Nessun codice di autorizzazione trovato nell'URL. Completa prima l'accesso su Tesla.";
+        content.appendChild(empty);
+        return;
+      }
+
+      var intro = document.createElement("p");
+      intro.textContent = "Autorizzazione riuscita. Copia il codice qui sotto e invialo per completare il collegamento:";
+      content.appendChild(intro);
+
+      var codeBox = document.createElement("div");
+      codeBox.className = "box";
+      codeBox.textContent = code;
+      content.appendChild(codeBox);
+
+      var actions = document.createElement("div");
+      actions.className = "actions";
+
+      var btnCode = document.createElement("button");
+      btnCode.type = "button";
+      btnCode.textContent = "Copia codice";
+      btnCode.addEventListener("click", function () { copyText(code, "Codice"); });
+      actions.appendChild(btnCode);
+
+      var btnUrl = document.createElement("button");
+      btnUrl.type = "button";
+      btnUrl.className = "secondary";
+      btnUrl.textContent = "Copia URL completo";
+      btnUrl.addEventListener("click", function () { copyText(window.location.href, "URL"); });
+      actions.appendChild(btnUrl);
+
+      content.appendChild(actions);
+    })();
+  </script>
+</body>
+</html>
